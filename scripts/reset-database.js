@@ -116,18 +116,26 @@ async function resetClean() {
   
   console.log(colorize('🔄 Starting complete database reset...', 'blue'));
   
-  // Remove database file if it exists
-  const dbPath = path.join(projectRoot, 'prisma', 'dev.db');
-  if (fs.existsSync(dbPath)) {
-    console.log(colorize('🗑️  Removing existing database...', 'blue'));
-    fs.unlinkSync(dbPath);
-  }
-  
-  // Regenerate database structure
+  // Make sure the database and its tables exist
   if (!executeCommand('npx prisma db push --skip-generate', 'Creating fresh database structure')) {
     return false;
   }
-  
+
+  // Remove all rows. The database file itself is kept, so a running app
+  // (npm run dev / npm start) keeps working and sees the reset data right away.
+  const tempSqlFile = path.join(projectRoot, 'temp_reset_all.sql');
+  try {
+    fs.writeFileSync(tempSqlFile, 'DELETE FROM order_items;\nDELETE FROM orders;\nDELETE FROM products;\nDELETE FROM users;');
+    const ok = executeCommand(`npx prisma db execute --schema prisma/schema.prisma --file "${tempSqlFile}"`, 'Removing all data');
+    if (!ok) {
+      return false;
+    }
+  } finally {
+    if (fs.existsSync(tempSqlFile)) {
+      fs.unlinkSync(tempSqlFile);
+    }
+  }
+
   // Seed with original data
   if (!executeCommand('npx prisma db seed', 'Seeding with original data only')) {
     return false;
