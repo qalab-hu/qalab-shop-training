@@ -28,6 +28,8 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-qalab}:${POSTGRES_PASSWORD:-qalab_secret}@db:5432/${POSTGRES_DB:-qalab_shop}
+      # Seed only an empty database, so restarting keeps the existing data
+      SEED_ONLY_IF_EMPTY: "1"
     command: >
       sh -c "
         node ./node_modules/prisma/build/index.js migrate deploy &&
