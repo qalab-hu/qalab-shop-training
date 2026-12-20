@@ -4,6 +4,14 @@ const bcrypt = require('bcryptjs');
 const prisma = new PrismaClient();
 
 async function main() {
+  // Docker Compose runs the seed on every start (migrate service). With
+  // SEED_ONLY_IF_EMPTY=1 it only fills an empty database, so stopping and
+  // starting the containers keeps orders and other changes.
+  if (process.env.SEED_ONLY_IF_EMPTY === '1' && (await prisma.product.count()) > 0) {
+    console.log('ℹ️  Database already has data, seed skipped (SEED_ONLY_IF_EMPTY=1)');
+    return;
+  }
+
   console.log('🌱 Starting database seed...');
 
   // Create admin user
