@@ -34,8 +34,8 @@ This application serves as a comprehensive testing playground for QA engineers l
 
 ## 🛠 Technology Stack
 
-- **Frontend**: Next.js 15 with TypeScript
-- **Database**: SQLite with Prisma ORM
+- **Frontend**: Next.js 15.5 and React 19 with TypeScript
+- **Database**: SQLite with Prisma ORM 6
 - **Authentication**: JWT tokens with bcrypt password hashing
 - **Styling**: Tailwind CSS
 - **Icons**: Heroicons
@@ -45,14 +45,14 @@ This application serves as a comprehensive testing playground for QA engineers l
 ## 📋 Getting Started
 
 ### Prerequisites
-- Node.js 18+ 
-- npm, yarn, or pnpm
+- Node.js 20 or newer (recommended: 22 or 24 LTS)
+- npm
 
 ### Installation
 
 1. Clone the repository:
 ```bash
-git clone <repository-url>
+git clone https://github.com/qalab-hu/qalab-shop-training
 cd qalab-shop-training
 ```
 
@@ -60,11 +60,12 @@ cd qalab-shop-training
 ```bash
 npm install
 ```
+Newer npm versions (11+) may print a warning about package install scripts (`allow-scripts` / `install-scripts`). This is not an error: the Prisma client is generated in the next step by `npx prisma db push`.
 
 3. Initialize database:
 ```bash
 npx prisma db push
-npm run db:seed
+npx prisma db seed
 ```
 
 4. Start the development server:
@@ -72,7 +73,7 @@ npm run db:seed
 npm run dev
 ```
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser
+5. Open [http://localhost:3000](http://localhost:3000) in your browser
 
 ## 🧪 For Playwright Testing
 
@@ -86,6 +87,17 @@ npm run dev
   - Email: `user@qalab.hu` 
   - Password: `user123`
   - Access: Product browsing and ordering
+
+### Demo Products
+The seed always creates the same 8 products with **fixed IDs** and in a fixed order, so product URLs and API IDs stay the same after every reset. The product list (and `GET /api/products`) starts with the most recently created product, `Semicolon Recovery Kit` (`cmkcw319w0009igiogrfyusyh`). The full list is in [README.md](./README.md#demó-termékek).
+
+### Resetting the Database
+```bash
+npm run db:reset          # back to the original 2 users and 8 products, no orders
+npm run db:reset-orders   # remove all orders, keep users and products
+```
+
+Note: in production mode (`npm run build` + `npm start`) the login cookie is marked `Secure`, so logging in does not work in Safari/WebKit on `http://localhost`. Use `npm run dev` for testing.
 
 ### API Endpoints
 - `GET /api/products` - Fetch products with filtering
@@ -170,10 +182,11 @@ src/
 ├── lib/                  # Utilities
 │   ├── auth.ts           # Authentication helpers
 │   ├── auth-utils.ts     # JWT token management
-│   ├── db.ts             # Database connection
+│   ├── db.ts, prisma.ts  # Database connection
 │   └── utils.ts          # Helper functions
-├── types/                # TypeScript definitions
-└── prisma/               # Database schema and seed
+└── types/                # TypeScript definitions
+prisma/                   # Database schema, seed and the SQLite file (prisma/prisma/dev.db)
+scripts/                  # Database reset script
 ```
 
 ## 📚 Full Documentation
@@ -184,7 +197,7 @@ For complete documentation including:
 - Troubleshooting guide
 - Development workflow
 
-See **[DOKUMENTACIO.md](./DOKUMENTACIO.md)** (Hungarian) for the comprehensive guide.
+See **[README.md](./README.md)** (Hungarian) for the comprehensive guide.
 
 ## 🎓 Learning Objectives
 
@@ -203,18 +216,7 @@ After practicing with this application, you should be comfortable with:
 
 ## 🚀 Deployment
 
-This application can be easily deployed to:
-
-- **Vercel** (recommended for Next.js)
-- **Netlify** 
-- **Docker** containers
-- Traditional hosting providers
-
-### Vercel Deployment
-```bash
-npm i -g vercel
-vercel
-```
+The application is meant to run locally for learning. It uses an SQLite file database, so serverless platforms (e.g. Vercel, Netlify) will not keep the data.
 
 ## 🤝 Contributing
 
