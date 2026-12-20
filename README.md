@@ -22,14 +22,15 @@ A **QALab Shop** egy modern e-kereskedelmi demó alkalmazás, amely Next.js 15 t
 
 | Technológia | Verzió | Leírás |
 |-------------|--------|---------|
-| **Next.js** | 15.5.2 | React-alapú full-stack framework |
-| **React** | 19.1.1 | Frontend könyvtár |
-| **TypeScript** | 5.x | Típusos JavaScript |
-| **Prisma** | 6.15.0 | Adatbázis ORM |
-| **SQLite** | 5.1.7 | Fejlesztői adatbázis |
-| **Tailwind CSS** | 4.1.13 | Utility-first CSS framework |
-| **JWT** | 9.0.2 | Autentikáció |
-| **bcryptjs** | 3.0.2 | Jelszó titkosítás |
+| **Next.js** | 15.5 | React-alapú full-stack framework |
+| **React** | 19.3 | Frontend könyvtár |
+| **TypeScript** | 5.9 | Típusos JavaScript |
+| **Prisma** | 6.19 | Adatbázis ORM |
+| **PostgreSQL** | 16 (Docker) | Adatbázis (`docker-compose.yml`) |
+| **Tailwind CSS** | 4.3 | Utility-first CSS framework |
+| **jsonwebtoken** | 9.0 | JWT autentikáció |
+| **bcryptjs** | 3.0 | Jelszó titkosítás |
+| **Zod** | 4.6 | Validáció |
 
 ---
 
@@ -81,16 +82,17 @@ Adatbázis elérése (lokálisan vagy GUI klienssel):
 
 #### Előfeltételek
 
-- **Node.js** 18+ verzió
-- **npm**, **yarn** vagy **pnpm**
-- **Git**
+- **Node.js** 20 vagy újabb (ajánlott: 22 vagy 24 LTS)
+- **npm** csomagkezelő
+- **Git** verziókezelő
+- **Docker** (a PostgreSQL adatbázis konténerben fut)
 
 #### Lépésről lépésre (lokálisan)
 
 1. Repository klónozása
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/qalab-hu/qalab-shop-training
 cd qalab-shop-training
 ```
 
@@ -100,14 +102,19 @@ cd qalab-shop-training
 npm install
 ```
 
+> Az újabb npm verziók (11+) figyelmeztetést írhatnak ki a csomagok telepítési scriptjeiről (`allow-scripts` / `install-scripts`). Ez nem hiba: a Prisma kliens a következő lépésben, a `npx prisma db push` alatt generálódik.
+
 3. Adatbázis inicializálása
 
 ```bash
-# SQLite esetén (default a main branch-en)
+# Csak a PostgreSQL konténer indítása
+docker compose up -d db
+
+# Prisma séma alkalmazása (és a Prisma kliens generálása)
 npx prisma db push
 
-# Minta adatok betöltése
-npm run db:seed
+# Minta adatok betöltése (ugyanaz, mint az npm run db:seed)
+npx prisma db seed
 ```
 
 4. Fejlesztői szerver indítása
@@ -186,6 +193,21 @@ git checkout main
 | **Admin** | admin@qalab.hu | admin123 | ADMIN |
 | **User** | user@qalab.hu | user123 | USER |
 
+### Demó termékek
+
+A seed mindig ugyanazt a 8 terméket hozza létre, **fix azonosítókkal** és fix sorrendben, így a termék URL-ek és az API-ban látható ID-k minden reset után ugyanazok. A termékek listája (és a `GET /api/products` válasza) a legutóbb létrehozott terméktől indul:
+
+| # | Termék | ID | Kategória |
+|---|--------|----|-----------|
+| 1 | Semicolon Recovery Kit | `cmkcw319w0009igiogrfyusyh` | Emergency Kit |
+| 2 | Infinite Loop Detector | `cmkcw31940008igio6rp3y9qc` | Software |
+| 3 | Lorem Ipsum Generator Deluxe | `cmkcw31920007igio8me4w1zk` | Software |
+| 4 | Ctrl+Z Time Machine | `cmkcw31900006igio2hj8x6ub` | Hardware |
+| 5 | Rubber Duck Debugger Enterprise | `cmkcw318y0005igio5tn7c3wf` | Hardware |
+| 6 | Stack Overflow Subscription Premium | `cmkcw318w0004igio9qv2r8hd` | Subscription |
+| 7 | Coffee-to-Code Converter v2.1 | `cmkcw318u0003igio3kl66ste` | Hardware |
+| 8 | Bug Hunter Pro 3000 | `cmkcw318s0002igiox7k1m4pa` | Software |
+
 ### Főbb Funkciók
 
 #### 🏠 Főoldal
@@ -220,7 +242,7 @@ git checkout main
 
 #### Termék Katalógus
 - **Szűrők**:
-  - Kategória (Software, Hardware, Books, Electronics)
+  - Kategória (Software, Hardware, Subscription, Emergency Kit)
   - Árszint (csúszka)
   - Értékelés (1-5 csillag)
   - Készlet állapot
@@ -292,14 +314,18 @@ curl "http://localhost:3000/api/products?category=Software&minPrice=10&maxPrice=
   "success": true,
   "data": [
     {
-      "id": "cm...",
-      "name": "Termék neve",
-      "description": "Leírás",
-      "price": 49.99,
-      "category": "Software",
-      "rating": 4.5,
-      "inStock": true,
-      "imageUrl": "/uploads/termek.png"
+      "id": "cmkcw319w0009igiogrfyusyh",
+      "name": "Semicolon Recovery Kit",
+      "description": "Sürgősségi készlet hiányzó pontosvesszőkhöz. ...",
+      "price": 99.99,
+      "category": "Emergency Kit",
+      "stock": 0,
+      "inStock": false,
+      "image": "/uploads/free_ai_semicolon_recovery_kit.svg",
+      "rating": 3.9,
+      "reviewCount": 187,
+      "createdAt": "...",
+      "updatedAt": "..."
     }
   ]
 }
@@ -309,7 +335,7 @@ curl "http://localhost:3000/api/products?category=Software&minPrice=10&maxPrice=
 **Termék részletek lekérése**
 
 ```bash
-curl "http://localhost:3000/api/products/cm123..."
+curl "http://localhost:3000/api/products/cmkcw318u0003igio3kl66ste"
 ```
 
 ##### POST /api/auth/login
@@ -374,7 +400,7 @@ curl -X POST "http://localhost:3000/api/orders" \
   }'
 ```
 
-##### GET /api/users/profile
+##### GET /api/auth/profile
 **Felhasználói profil adatok**
 
 ### Hibakezelés
@@ -406,113 +432,81 @@ curl -X POST "http://localhost:3000/api/orders" \
 ### Projekt Struktúra
 
 ```
-qalab-learning-app/
+qalab-shop-training/
 ├── 📁 src/
 │   ├── 📁 app/                     # Next.js App Router
 │   │   ├── 📁 api/                 # API endpointok
-│   │   │   ├── 📁 auth/            # Autentikáció
+│   │   │   ├── 📁 admin/           # Admin termékkezelés
+│   │   │   ├── 📁 auth/            # Autentikáció (login, logout, register, profile, token)
+│   │   │   ├── 📁 contact/         # Kapcsolati űrlap
 │   │   │   ├── 📁 orders/          # Rendelések
 │   │   │   ├── 📁 products/        # Termékek
-│   │   │   └── 📁 users/           # Felhasználók
+│   │   │   ├── 📁 swagger/         # OpenAPI specifikáció
+│   │   │   └── 📁 upload/          # Képfeltöltés
+│   │   ├── 📁 admin/               # Admin dashboard
+│   │   ├── 📁 cart/, checkout/     # Kosár és fizetés
 │   │   ├── 📁 contact/             # Kapcsolat oldal
-│   │   ├── 📁 login/               # Bejelentkezés
+│   │   ├── 📁 login/, register/    # Bejelentkezés, regisztráció
 │   │   ├── 📁 orders/              # Rendelések UI
 │   │   ├── 📁 products/            # Termékek UI
 │   │   ├── 📁 profile/             # Profil oldal
+│   │   ├── 📁 docs/, api-docs/     # API dokumentáció oldalak
 │   │   └── 📄 globals.css          # Globális stílusok
 │   ├── 📁 components/              # React komponensek
 │   │   ├── 📁 ui/                  # Alap UI komponensek
 │   │   ├── 📄 Header.tsx           # Fejléc
 │   │   └── 📄 Footer.tsx           # Lábléc
+│   ├── 📁 contexts/                # React context-ek (kosár)
 │   ├── 📁 lib/                     # Segéd könyvtárak
 │   │   ├── 📄 auth.ts              # Autentikáció logika
 │   │   ├── 📄 auth-utils.ts        # JWT segédek
-│   │   ├── 📄 prisma.ts            # Adatbázis kapcsolat
+│   │   ├── 📄 db.ts, prisma.ts     # Adatbázis kapcsolat
 │   │   └── 📄 utils.ts             # Közös segédek
 │   └── 📁 types/                   # TypeScript típusok
 ├── 📁 prisma/                      # Adatbázis séma és seed
 │   ├── 📄 schema.prisma            # Adatbázis séma
 │   ├── 📄 seed.js                  # Minta adatok
-│   └── 📄 dev.db                   # SQLite adatbázis
+│   └── 📁 migrations/              # PostgreSQL migrációk
+├── 📁 scripts/                     # Adatbázis reset és Docker entrypoint script
 ├── 📁 public/                      # Statikus fájlok
 │   └── 📁 uploads/                 # Termék képek
 ├── 📄 package.json                 # NPM konfiguráció
-├── 📄 tailwind.config.ts           # Tailwind beállítások
+├── 📄 prisma.config.ts             # Prisma konfiguráció (seed parancs)
 ├── 📄 tsconfig.json                # TypeScript konfiguráció
+├── 📄 docker-compose.yml           # PostgreSQL + app + migrate szolgáltatás
+├── 📄 Dockerfile                   # Az app image-e
+├── 📄 .env.example                 # Minta környezeti változók
 └── 📄 .env                         # Környezeti változók
 ```
 
 ### Környezeti Változók
 
-Hozz létre egy `.env` fájlt a projekt gyökerében:
+A használt változókat a [.env.example](./.env.example) mutatja. Lokális futtatáshoz (`npm run dev`, adatbázis Dockerben) a lényeges értékek:
 
 ```env
 # JWT titkosítási kulcs
-JWT_SECRET=your-super-secret-jwt-key-here
+JWT_SECRET="your-super-secret-jwt-key-replace-in-production"
 
-# Adatbázis URL
-DATABASE_URL="file:./dev.db"
-
-# Next.js környezet
-NODE_ENV=development
+# A Dockerben futó PostgreSQL elérése a gépről
+DATABASE_URL="postgresql://qalab:qalab_secret@localhost:5432/qalab_shop"
 ```
+
+A teljes Docker Compose indításnál az app konténer a `DATABASE_URL`-t a `POSTGRES_*` változókból kapja, ott ezt nem kell beállítani.
+
+A `NODE_ENV`-et a Next.js állítja be (`npm run dev` → development, `npm run build` / `npm start` → production).
+
+> **Megjegyzés:** production módban (`npm run build` + `npm start`, és a Docker Compose-szal indított app is ilyen) a login süti `Secure` jelzőt kap. Safari / WebKit böngészőben ezért `http://localhost`-on nem működik a bejelentkezés, Chromiumban és Firefoxban igen. Teszteléshez ajánlott a `npm run dev`.
 
 ### Adatbázis Séma
 
-#### Users tábla
-```sql
-model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  password  String
-  role      Role     @default(USER)
-  createdAt DateTime @default(now())
-  orders    Order[]
-}
+A teljes séma a [prisma/schema.prisma](./prisma/schema.prisma) fájlban található. Röviden:
 
-enum Role {
-  USER
-  ADMIN
-}
-```
-
-#### Products tábla
-```sql
-model Product {
-  id          String  @id @default(cuid())
-  name        String
-  description String?
-  price       Float
-  category    String
-  rating      Float   @default(0)
-  inStock     Boolean @default(true)
-  imageUrl    String?
-  createdAt   DateTime @default(now())
-}
-```
-
-#### Orders tábla
-```sql
-model Order {
-  id               String      @id @default(cuid())
-  userId           String
-  user             User        @relation(fields: [userId], references: [id])
-  status           OrderStatus @default(PENDING)
-  totalAmount      Float
-  shippingAddress  String
-  createdAt        DateTime    @default(now())
-  items            OrderItem[]
-}
-
-enum OrderStatus {
-  PENDING
-  CONFIRMED
-  SHIPPED
-  DELIVERED
-  CANCELLED
-}
-```
+| Tábla | Model | Fontosabb mezők |
+|-------|-------|-----------------|
+| `users` | `User` | `id`, `email` (egyedi), `password` (bcrypt hash), `name`, `role` (`USER` / `ADMIN`), `createdAt`, `updatedAt` |
+| `products` | `Product` | `id`, `name`, `description`, `price`, `category`, `stock`, `inStock`, `image`, `rating`, `reviewCount`, `createdAt`, `updatedAt` |
+| `orders` | `Order` | `id`, `userId`, `status` (`PENDING`, `PROCESSING`, `SHIPPED`, `DELIVERED`, `CANCELLED`), `totalAmount`, `customerInfo` (JSON), `shipping` (JSON), `createdAt`, `updatedAt` |
+| `order_items` | `OrderItem` | `id`, `orderId`, `productId`, `quantity`, `price` |
 
 ### NPM Scriptek
 
@@ -522,7 +516,7 @@ enum OrderStatus {
     "dev": "next dev --turbopack",           // Fejlesztői szerver
     "build": "next build",                   // Production build
     "start": "next start",                   // Production szerver
-    "lint": "next lint",                     // Kód ellenőrzés
+    "lint": "eslint src",                    // Kód ellenőrzés
     "db:seed": "node prisma/seed.js",        // Adatbázis feltöltés
     "db:reset": "node scripts/reset-database.js --clean",        // Teljes DB reset
     "db:reset-orders": "node scripts/reset-database.js --orders-only",   // Csak rendelések törlése
@@ -557,50 +551,19 @@ npm run db:reset-orders
 # Felhasználó-specifikus rendelés törlés
 npm run db:reset-user
 
-# Manuális módszerek (cross-platform)
+# Közvetlenül Node.js-sel (cross-platform)
 node scripts/reset-database.js --help    # Összes opció megtekintése
 node scripts/reset-database.js --clean   # Teljes reset (interaktív megerősítéssel)
-
-# Windows-specifikus helperek
-scripts\reset-db.bat help                # Batch file Windows-ra
-.\scripts\reset-db.ps1 help              # PowerShell script Windows-ra
-
-# Régi bash script (csak Unix/macOS/Linux)
-./scripts/reset-database.sh --help       # Bash verzió
 ```
 
 ### Cross-Platform Támogatás
 
-A rendszer teljes mértékben támogatja a **Windows**, **macOS** és **Linux** operációs rendszereket:
+A reset scriptek Node.js-ben készültek, így **Windows**, **macOS** és **Linux** alatt ugyanúgy működnek (Command Prompt, PowerShell vagy terminál):
 
-#### Windows felhasználóknak:
-```cmd
-# Command Prompt / PowerShell
-npm run db:reset
-npm run db:reset-orders  
-npm run db:reset-user
-
-# Batch file helper
-scripts\reset-db.bat clean
-scripts\reset-db.bat orders
-
-# PowerShell helper  
-.\scripts\reset-db.ps1 clean
-.\scripts\reset-db.ps1 orders
-```
-
-#### macOS/Linux felhasználóknak:
 ```bash
-# NPM scripts (ajánlott)
 npm run db:reset
 npm run db:reset-orders
 npm run db:reset-user
-
-# Direct Node.js
-node scripts/reset-database.js --clean
-
-# Bash script
-./scripts/reset-database.sh --clean
 ```
 
 ### Prisma Parancsok
@@ -639,25 +602,28 @@ npm run dev -- -p 3001
 
 #### ❌ Adatbázis hiba
 ```bash
-# Adatbázis törlése és újralétrehozása
-rm prisma/dev.db
+# Adatbázis újralétrehozása az eredeti adatokkal
+npm run db:reset
+```
+
+Ha a reset script sem fut le, a PostgreSQL adatai a Docker volume-mal együtt törölhetők, majd újraépíthetők:
+```bash
+docker compose down -v
+docker compose up -d db
 npx prisma db push
-npm run db:seed
+npx prisma db seed
 ```
 
 #### 🧹 Tiszta adatbázis létrehozása (teszt adatok nélkül)
 ```bash
-# 1. Teljes reset: Adatbázis törlése és újralétrehozása
-rm prisma/dev.db
-npx prisma db push
-npm run db:seed
+# 1. Teljes reset: csak az eredeti 2 felhasználó és 8 termék marad
+npm run db:reset
 
 # 2. Csak rendelések törlése (felhasználók és termékek megőrzése)
-sqlite3 prisma/dev.db "DELETE FROM order_items; DELETE FROM orders;"
+npm run db:reset-orders
 
-# 3. Csak saját rendelések törlése (admin@qalab.hu rendelései megmaradnak)
-sqlite3 prisma/dev.db "DELETE FROM order_items WHERE orderId IN (SELECT id FROM orders WHERE userId = (SELECT id FROM users WHERE email = 'user@qalab.hu'));"
-sqlite3 prisma/dev.db "DELETE FROM orders WHERE userId = (SELECT id FROM users WHERE email = 'user@qalab.hu');"
+# 3. Csak az admin vagy csak a sima felhasználók rendeléseinek törlése (interaktív választás)
+npm run db:reset-user
 ```
 
 #### ❌ JWT token problémák
@@ -666,11 +632,8 @@ sqlite3 prisma/dev.db "DELETE FROM orders WHERE userId = (SELECT id FROM users W
 
 #### ❌ Dependency hibák
 ```bash
-# Node modules törlése és újratelepítés
-rm -rf node_modules package-lock.json
-npm install
-
-# Vagy tiszta telepítés
+# Tiszta telepítés a package-lock.json alapján
+rm -rf node_modules
 npm ci
 ```
 
@@ -710,10 +673,7 @@ console.log('DB Query:', query);
 ### Performance Optimalizáció
 
 #### Next.js Turbopack
-```bash
-# Gyorsabb fejlesztési build
-npm run dev --turbopack
-```
+A `npm run dev` már Turbopack-kel indul (`next dev --turbopack`), külön kapcsoló nem kell.
 
 #### Adatbázis indexelés
 ```sql
@@ -749,33 +709,10 @@ Ez az alkalmazás a következő készségek elsajátítását támogatja:
 
 ## 🚀 Deployment
 
-### Vercel (Ajánlott)
+Az alkalmazás lokális futtatásra, tanulási célra készült. Szerveren a legegyszerűbb a Docker Compose használata (lásd fent): a `migrate` szolgáltatás lefuttatja a migrációkat és a seedet, az `app` pedig a production buildet indítja.
+
 ```bash
-npm i -g vercel
-vercel
-```
-
-### Docker
-```dockerfile
-FROM node:18-alpine
-
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
-
-COPY . .
-RUN npm run build
-
-EXPOSE 3000
-CMD ["npm", "start"]
-```
-
-### Netlify
-```bash
-# netlify.toml
-[build]
-  command = "npm run build"
-  publish = ".next"
+docker compose up --build -d
 ```
 
 ---
