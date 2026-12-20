@@ -29,6 +29,19 @@ This application serves as a comprehensive testing playground for QA engineers l
 - ✅ Buttons (various states)
 - ✅ Navigation menus
 - ✅ Modal dialogs
+- ✅ Loading states
+- ✅ Error handling
+
+## 🛠 Technology Stack
+
+- **Frontend**: Next.js 15.5 and React 19 with TypeScript
+- **Database**: PostgreSQL 16 (Docker) with Prisma ORM 6
+- **Authentication**: JWT tokens with bcrypt password hashing
+- **Styling**: Tailwind CSS
+- **Icons**: Heroicons
+- **API**: Next.js API Routes with validation
+- **Development**: ESLint, TypeScript strict mode
+
 ## 📋 Getting Started
 
 ### Recommended — Docker Compose (with-docker branch)
@@ -68,31 +81,35 @@ Database connection (for GUI clients or psql):
 - User: `qalab`
 - Password: `qalab_secret`
 
-> Note: If you prefer local development without Docker, see the optional instructions below.
+> Note: the Docker Compose app runs in production mode. See the WebKit note under "Resetting the Database".
 
-### Optional — Local development (main branch uses SQLite by default)
+### Optional — Local development (app with npm, database in Docker)
 
 Prerequisites:
-
-- Node.js 18+
-- npm, yarn, or pnpm
+- Node.js 20 or newer (recommended: 22 or 24 LTS)
+- npm
+- Docker (for the PostgreSQL container)
 
 Steps (local):
 
+1. Clone the repository:
 ```bash
-git checkout main
-npm install
-
-# For SQLite (default on main branch)
-3. Initialize database:
-npm run db:seed
-npm run dev
+git clone https://github.com/qalab-hu/qalab-shop-training
+cd qalab-shop-training
+git checkout with-docker
 ```
 
-Open http://localhost:3000
+2. Install dependencies:
 ```bash
+npm install
+```
+Newer npm versions (11+) may print a warning about package install scripts (`allow-scripts` / `install-scripts`). This is not an error: the Prisma client is generated in the next step by `npx prisma db push`.
+
+3. Start the database and initialize it (`DATABASE_URL` must point to `postgresql://qalab:qalab_secret@localhost:5432/qalab_shop`, see `.env.example`):
+```bash
+docker compose up -d db
 npx prisma db push
-npm run db:seed
+npx prisma db seed
 ```
 
 4. Start the development server:
@@ -100,7 +117,7 @@ npm run db:seed
 npm run dev
 ```
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser
+5. Open [http://localhost:3000](http://localhost:3000) in your browser
 
 ## 🧪 For Playwright Testing
 
@@ -114,6 +131,17 @@ npm run dev
   - Email: `user@qalab.hu` 
   - Password: `user123`
   - Access: Product browsing and ordering
+
+### Demo Products
+The seed always creates the same 8 products with **fixed IDs** and in a fixed order, so product URLs and API IDs stay the same after every reset. The product list (and `GET /api/products`) starts with the most recently created product, `Semicolon Recovery Kit` (`cmkcw319w0009igiogrfyusyh`). The full list is in [README.md](./README.md#demó-termékek).
+
+### Resetting the Database
+```bash
+npm run db:reset          # back to the original 2 users and 8 products, no orders
+npm run db:reset-orders   # remove all orders, keep users and products
+```
+
+Note: in production mode (`npm run build` + `npm start`, and the Docker Compose app) the login cookie is marked `Secure`, so logging in does not work in Safari/WebKit on `http://localhost`. Use `npm run dev` for testing.
 
 ### API Endpoints
 - `GET /api/products` - Fetch products with filtering
@@ -198,10 +226,12 @@ src/
 ├── lib/                  # Utilities
 │   ├── auth.ts           # Authentication helpers
 │   ├── auth-utils.ts     # JWT token management
-│   ├── db.ts             # Database connection
+│   ├── db.ts, prisma.ts  # Database connection
 │   └── utils.ts          # Helper functions
-├── types/                # TypeScript definitions
-└── prisma/               # Database schema and seed
+└── types/                # TypeScript definitions
+prisma/                   # Database schema, migrations and seed
+scripts/                  # Database reset and Docker entrypoint scripts
+docker-compose.yml        # PostgreSQL + app + migrate services
 ```
 
 ## 📚 Full Documentation
@@ -212,7 +242,7 @@ For complete documentation including:
 - Troubleshooting guide
 - Development workflow
 
-See **[DOKUMENTACIO.md](./DOKUMENTACIO.md)** (Hungarian) for the comprehensive guide.
+See **[README.md](./README.md)** (Hungarian) for the comprehensive guide.
 
 ## 🎓 Learning Objectives
 
@@ -231,18 +261,7 @@ After practicing with this application, you should be comfortable with:
 
 ## 🚀 Deployment
 
-This application can be easily deployed to:
-
-- **Vercel** (recommended for Next.js)
-- **Netlify** 
-- **Docker** containers
-- Traditional hosting providers
-
-### Vercel Deployment
-```bash
-npm i -g vercel
-vercel
-```
+The application is meant to run locally for learning. On a server, the simplest option is Docker Compose (`docker compose up --build -d`): the `migrate` service applies migrations and seeds the database, and `app` runs the production build.
 
 ## 🤝 Contributing
 
